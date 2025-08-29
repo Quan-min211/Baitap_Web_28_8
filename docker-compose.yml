@@ -1,0 +1,31 @@
+version: '3.8'
+services:
+  ant:
+    image: openjdk:17-jdk-slim
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: >
+      bash -c "
+        apt-get update && apt-get install -y ant
+        ant clean dist
+      "
+    container_name: ch04_ex1_survey_ant
+  tomcat:
+    image: tomcat:9.0-jdk17
+    depends_on:
+      - ant
+    volumes:
+      - ./dist:/tmp/dist
+    ports:
+      - "8080:8080"
+    container_name: ch04_ex1_survey_tomcat
+    command: >
+      bash -c "
+        echo 'Waiting for WAR file...'
+        while [ ! -f /tmp/dist/ch04_ex1_survey.war ]; do sleep 1; done
+        echo 'Copying WAR file...'
+        cp /tmp/dist/ch04_ex1_survey.war /usr/local/tomcat/webapps/
+        echo 'Starting Tomcat...'
+        catalina.sh run
+      "
